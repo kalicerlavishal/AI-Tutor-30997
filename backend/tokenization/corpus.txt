@@ -1,6 +1,25 @@
-play play playing played player
-I love learning Python
-Generative AI helps students learn
-Python is a programming language
-Students learn programming using Python
-Artificial intelligence is transforming education
+Artificial intelligence is the ability of machines to perform tasks that normally require human intelligence.
+Artificial intelligence enables computers to learn from data and make intelligent decisions.
+AI systems can understand language, recognize images, and solve complex problems.
+Machine learning is a subset of artificial intelligence that learns patterns from data.
+Deep learning uses neural networks to learn complex patterns from large datasets.
+What is Artificial intelligence?
+Natural language processing helps computers understand and generate human language.
+Generative AI is a technology that can generate text, images, audio, and code.
+A language model predicts the next token based on the previous tokens.
+What is Artificial intelligence?
+GPT models use Transformer architecture to process sequences of tokens.
+Tokenization converts text into smaller units called tokens.
+What is
+Artificial
+intelligence
+Each token is represented by a numerical token ID.
+What is Artificial intelligence?
+Embeddings convert token IDs into numerical vector representations.
+What is
+Artificial
+intelligence
+?
+Positional embeddings provide information about the position of each token.
+Attention mechanisms help models identify relationships between different tokens.
+The Transformer architecture uses attention and neural networks to understand context.
