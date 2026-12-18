@@ -1,0 +1,160 @@
+.role-header {
+  border-bottom: 1px solid #e7e9f0;
+  background: #fff;
+}
+
+.role-navbar {
+  display: flex;
+  width: min(1200px, calc(100% - 64px));
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 0 auto;
+}
+
+.role-navbar .brand {
+  color: #1c2540;
+  font-size: 18px;
+}
+
+.role-navbar .brand-icon {
+  width: 34px;
+  height: 34px;
+  border-color: #e2e4fa;
+  color: #5653bf;
+  background: #f0efff;
+}
+
+.role-navbar .brand-icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+.role-nav-links,
+.role-nav-actions {
+  display: flex;
+  align-items: center;
+}
+
+.role-nav-links {
+  gap: 28px;
+  margin-left: auto;
+}
+
+.role-nav-links a,
+.role-signout {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #626a7d;
+  font-size: 12px;
+  font-weight: 550;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.role-nav-links a:hover,
+.role-signout:hover {
+  color: #514cc5;
+}
+
+.role-nav-links a.active {
+  color: #514cc5;
+}
+
+.admin-header .role-nav-links a.active,
+.admin-header .role-nav-links a:hover {
+  color: #217887;
+}
+
+.role-nav-links svg,
+.role-signout svg {
+  flex: 0 0 auto;
+}
+
+.role-nav-actions {
+  gap: 20px;
+}
+
+.role-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #495166;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.identity-dot {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border-radius: 50%;
+  color: #514cc5;
+  background: #eeedff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-header .identity-dot {
+  color: #217887;
+  background: #e4f6f7;
+}
+
+@media (max-width: 700px) {
+  .role-navbar {
+    width: calc(100% - 36px);
+    min-height: 64px;
+    gap: 12px;
+    justify-content: space-between;
+  }
+
+  .role-navbar .brand {
+    gap: 7px;
+    font-size: 16px;
+  }
+
+  .role-nav-links {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: space-around;
+    gap: 0;
+    margin: 0;
+    padding: 9px 5px max(9px, env(safe-area-inset-bottom));
+    border-top: 1px solid #e6e8f0;
+    background: rgba(255, 255, 255, .97);
+    box-shadow: 0 -6px 20px rgba(32, 40, 66, .05);
+    backdrop-filter: blur(12px);
+  }
+
+  .role-nav-links a {
+    min-width: 56px;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 9px;
+  }
+
+  .role-nav-actions {
+    gap: 12px;
+  }
+
+  .role-identity {
+    gap: 6px;
+    font-size: 10px;
+  }
+
+  .role-signout {
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .role-signout span {
+    display: none;
+  }
+}

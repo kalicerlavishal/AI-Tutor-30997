@@ -1,0 +1,92 @@
+.public-header {
+  position: relative;
+  z-index: 5;
+  border-bottom: 1px solid #e9ebf2;
+  background: rgba(255, 255, 255, .96);
+}
+
+.public-navbar {
+  display: flex;
+  width: min(1200px, calc(100% - 64px));
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  margin: 0 auto;
+}
+
+.public-navbar .brand {
+  color: #1c2540;
+  font-size: 18px;
+}
+
+.public-navbar .brand-icon {
+  width: 34px;
+  height: 34px;
+  border-color: #e2e4fa;
+  color: #5653bf;
+  background: #f0efff;
+}
+
+.public-navbar .brand-icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+.public-nav-links,
+.public-nav-actions {
+  display: flex;
+  align-items: center;
+}
+
+.public-nav-links {
+  gap: 30px;
+  margin-left: auto;
+}
+
+.public-nav-links a,
+.public-admin-link,
+.public-login-link {
+  color: #5e6578;
+  font-size: 12px;
+  font-weight: 550;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.public-nav-links a:hover,
+.public-admin-link:hover,
+.public-login-link:hover {
+  color: #514cc5;
+}
+
+.public-nav-actions {
+  gap: 22px;
+}
+
+@media (max-width: 700px) {
+  .public-navbar {
+    width: calc(100% - 36px);
+    min-height: 64px;
+    gap: 12px;
+  }
+
+  .public-navbar .brand {
+    gap: 7px;
+    font-size: 16px;
+  }
+
+  .public-nav-links,
+  .public-admin-link {
+    display: none;
+  }
+
+  .public-nav-actions {
+    gap: 13px;
+  }
+
+  .public-login-link {
+    font-size: 11px;
+  }
+
+}
