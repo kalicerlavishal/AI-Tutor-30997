@@ -28,10 +28,11 @@ def get_document_collection():
     """
     Creates the document collection if it does not exist.
     Otherwise, returns the existing collection.
+
+    Uses cosine distance for similarity search.
     """
 
     try:
-
         collection = chroma_client.get_or_create_collection(
             name=COLLECTION_NAME,
             metadata={
@@ -42,10 +43,9 @@ def get_document_collection():
 
         return collection
 
-    except Exception as e:
-
+    except Exception as error:
         raise RuntimeError(
-            f"Unable to access ChromaDB collection: {str(e)}"
+            f"Unable to access ChromaDB collection: {error}"
         )
 
 
@@ -58,24 +58,34 @@ def add_document_chunks(
     filename: str,
     chunks: list[str],
     embeddings: list[list[float]],
-    page_numbers: list[int]
+    chunk_metadata: list[dict]
 ):
     """
-    Stores document chunks, embeddings and metadata in ChromaDB.
+    Stores document chunks, embeddings and source metadata.
+
+    Supported source metadata:
+        - page_number
+        - sheet_name
+        - row_number
+        - source_location
+        - file_type
+
+    Optional metadata fields are omitted when unavailable.
     """
 
     if not chunks:
-        raise ValueError("Document chunks cannot be empty.")
+        raise ValueError(
+            "Document chunks cannot be empty."
+        )
 
     if not (
-        len(chunks) == len(embeddings) == len(page_numbers)
+        len(chunks) == len(embeddings) == len(chunk_metadata)
     ):
         raise ValueError(
-            "Chunks, embeddings and page numbers must have equal lengths."
+            "Chunks, embeddings and metadata must have equal lengths."
         )
 
     try:
-
         collection = get_document_collection()
 
         ids = [
@@ -83,15 +93,32 @@ def add_document_chunks(
             for index in range(len(chunks))
         ]
 
-        metadatas = [
-            {
+        metadatas = []
+
+        for index, source_metadata in enumerate(chunk_metadata):
+
+            metadata = {
                 "document_id": document_id,
                 "filename": filename,
-                "chunk_id": ids[index],
-                "page_number": int(page_numbers[index])
+                "chunk_id": ids[index]
             }
-            for index in range(len(chunks))
-        ]
+
+            optional_fields = [
+                "page_number",
+                "sheet_name",
+                "row_number",
+                "source_location",
+                "file_type"
+            ]
+
+            for field in optional_fields:
+
+                value = source_metadata.get(field)
+
+                if value is not None:
+                    metadata[field] = value
+
+            metadatas.append(metadata)
 
         collection.add(
             ids=ids,
@@ -106,10 +133,9 @@ def add_document_chunks(
             "total_chunks": len(chunks)
         }
 
-    except Exception as e:
-
+    except Exception as error:
         raise RuntimeError(
-            f"Unable to store document chunks: {str(e)}"
+            f"Unable to store document chunks: {error}"
         )
 
 
@@ -125,13 +151,33 @@ def search_similar_chunks(
     """
     Retrieves the most relevant document chunks.
 
-    Uses cosine distance to identify semantically
-    similar document chunks.
+    Workflow:
+        1. Check whether the collection contains chunks.
+        2. Apply an optional document ID filter.
+        3. Perform cosine similarity search.
+        4. Return content and source metadata.
+
+    Args:
+        query_embedding: Normalized embedding of the question.
+        top_k: Number of relevant chunks to retrieve.
+        document_id: Optional document ID filter.
     """
 
     try:
-
         collection = get_document_collection()
+
+        # ----------------------------------------------------
+        # STEP 1: Check collection availability
+        # ----------------------------------------------------
+
+        total_chunks = collection.count()
+
+        if total_chunks == 0:
+            return []
+
+        # ----------------------------------------------------
+        # STEP 2: Prepare document filter
+        # ----------------------------------------------------
 
         where_filter = None
 
@@ -140,9 +186,13 @@ def search_similar_chunks(
                 "document_id": document_id
             }
 
+        # ----------------------------------------------------
+        # STEP 3: Perform similarity search
+        # ----------------------------------------------------
+
         results = collection.query(
             query_embeddings=[query_embedding],
-            n_results=top_k,
+            n_results=min(top_k, total_chunks),
             where=where_filter,
             include=[
                 "documents",
@@ -151,11 +201,23 @@ def search_similar_chunks(
             ]
         )
 
+        # ----------------------------------------------------
+        # STEP 4: Extract retrieved results
+        # ----------------------------------------------------
+
         retrieved_chunks = []
 
-        documents = results.get("documents", [[]])[0]
-        metadatas = results.get("metadatas", [[]])[0]
-        distances = results.get("distances", [[]])[0]
+        documents = results.get(
+            "documents", [[]]
+        )[0] or []
+
+        metadatas = results.get(
+            "metadatas", [[]]
+        )[0] or []
+
+        distances = results.get(
+            "distances", [[]]
+        )[0] or []
 
         for document, metadata, distance in zip(
             documents,
@@ -164,22 +226,30 @@ def search_similar_chunks(
         ):
 
             retrieved_chunks.append({
-                "document_id": metadata["document_id"],
-                "filename": metadata["filename"],
-                "chunk_id": metadata["chunk_id"],
-                "page_number": metadata["page_number"],
+                "document_id": metadata.get("document_id"),
+                "filename": metadata.get("filename"),
+                "chunk_id": metadata.get("chunk_id"),
+
+                "page_number": metadata.get("page_number"),
+                "sheet_name": metadata.get("sheet_name"),
+                "row_number": metadata.get("row_number"),
+                "source_location": metadata.get("source_location"),
+
+                "file_type": metadata.get("file_type"),
+
                 "content": document,
+
                 "similarity_score": round(
-                    1 - distance, 4
+                    1 - distance,
+                    4
                 )
             })
 
         return retrieved_chunks
 
-    except Exception as e:
-
+    except Exception as error:
         raise RuntimeError(
-            f"Document similarity search failed: {str(e)}"
+            f"Document similarity search failed: {error}"
         )
 
 
@@ -189,11 +259,10 @@ def search_similar_chunks(
 
 def delete_document_vectors(document_id: str):
     """
-    Deletes all chunks associated with a document.
+    Deletes all chunks associated with a document ID.
     """
 
     try:
-
         collection = get_document_collection()
 
         collection.delete(
@@ -208,10 +277,9 @@ def delete_document_vectors(document_id: str):
             "message": "Document vectors deleted successfully."
         }
 
-    except Exception as e:
-
+    except Exception as error:
         raise RuntimeError(
-            f"Unable to delete document vectors: {str(e)}"
+            f"Unable to delete document vectors: {error}"
         )
 
 
@@ -225,7 +293,6 @@ def get_collection_info():
     """
 
     try:
-
         collection = get_document_collection()
 
         return {
@@ -234,8 +301,7 @@ def get_collection_info():
             "storage_path": CHROMA_DB_PATH
         }
 
-    except Exception as e:
-
+    except Exception as error:
         raise RuntimeError(
-            f"Unable to retrieve collection information: {str(e)}"
+            f"Unable to retrieve collection information: {error}"
         )

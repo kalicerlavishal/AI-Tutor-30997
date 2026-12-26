@@ -1,5 +1,5 @@
 
-# backend/app/controllers/document_controller.py
+from pathlib import Path
 
 from fastapi import UploadFile, HTTPException
 
@@ -11,156 +11,150 @@ from app.services.document_service import (
     ask_document_question,
 )
 
+from app.schemas.document_schema import (
+    DocumentUploadResponse,
+    UploadedFileResult,
+)
 
-# ============================================================
-# 1. UPLOAD DOCUMENT
-# ============================================================
 
-async def upload_document_controller(file: UploadFile):
+MAX_FILES_PER_REQUEST = 5
+MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024
+
+SUPPORTED_EXTENSIONS = {
+    ".pdf",
+    ".docx",
+    ".txt",
+    ".csv",
+    ".xlsx",
+}
+
+
+async def upload_documents_controller(files: list[UploadFile]):
     """
-    Handles PDF upload requests.
+    Validates the batch and processes each file independently.
+    A failure in one file does not stop the remaining files.
     """
 
-    if not file.filename:
+    if not files:
         raise HTTPException(
             status_code=400,
-            detail="Filename is required."
+            detail="Please select at least one file."
         )
 
-    if not file.filename.lower().endswith(".pdf"):
+    if len(files) > MAX_FILES_PER_REQUEST:
         raise HTTPException(
             status_code=400,
-            detail="Only PDF files are supported."
+            detail="A maximum of 5 files can be uploaded in one request."
         )
+
+    results = []
 
     try:
-        file_content = await file.read()
+        for file in files:
+            filename = file.filename or "unnamed_file"
 
-        if not file_content:
-            raise HTTPException(
-                status_code=400,
-                detail="Uploaded file is empty."
-            )
+            try:
+                if not file.filename:
+                    raise ValueError("Filename is required.")
 
-        result = upload_document(
-            file_content=file_content,
-            filename=file.filename
-        )
+                extension = Path(filename).suffix.lower()
 
-        return result
+                if extension not in SUPPORTED_EXTENSIONS:
+                    raise ValueError(
+                        "Unsupported file format. Allowed formats: PDF, DOCX, TXT, CSV and XLSX."
+                    )
 
-    except HTTPException:
-        raise
+                file_content = await file.read(
+                    MAX_FILE_SIZE_BYTES + 1
+                )
 
-    except ValueError as e:
-        raise HTTPException(
-            status_code=400,
-            detail=str(e)
-        )
+                if not file_content:
+                    raise ValueError("Uploaded file is empty.")
 
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
+                if len(file_content) > MAX_FILE_SIZE_BYTES:
+                    raise ValueError(
+                        "File size exceeds the 20 MB limit."
+                    )
+
+                result = upload_document(
+                    file_content=file_content,
+                    filename=filename
+                )
+
+                results.append(result)
+
+            except Exception as error:
+                results.append(
+                    UploadedFileResult(
+                        success=False,
+                        message=str(error),
+                        filename=filename,
+                        file_type=Path(filename).suffix.lower().lstrip(".")
+                    )
+                )
+
+            finally:
+                await file.close()
 
     finally:
-        await file.close()
+        # Ensure all remaining files are closed if processing is interrupted.
+        for file in files:
+            if not file.file.closed:
+                await file.close()
 
+    successful_files = sum(
+        1 for result in results if result.success
+    )
 
-# ============================================================
-# 2. GET DOCUMENT DETAILS
-# ============================================================
+    failed_files = len(results) - successful_files
+
+    return DocumentUploadResponse(
+        success=failed_files == 0,
+        message=(
+            "All files processed successfully."
+            if failed_files == 0
+            else "Upload batch completed. Check individual file results."
+        ),
+        total_files=len(results),
+        successful_files=successful_files,
+        failed_files=failed_files,
+        results=results
+    )
+
 
 def get_document_controller(document_id: str):
-    """
-    Retrieves a document using its ID.
-    """
-
     try:
         return get_document_details(document_id)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=str(error))
 
-    except ValueError as e:
-        raise HTTPException(
-            status_code=404,
-            detail=str(e)
-        )
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
-
-
-# ============================================================
-# 3. GET ALL DOCUMENTS
-# ============================================================
 
 def get_documents_controller():
-    """
-    Retrieves all uploaded documents.
-    """
-
     try:
         return get_documents()
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=str(error))
 
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
-
-
-# ============================================================
-# 4. DELETE DOCUMENT
-# ============================================================
 
 def delete_document_controller(document_id: str):
-    """
-    Deletes a document and its stored vectors.
-    """
-
     try:
         return remove_document(document_id)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=str(error))
 
-    except ValueError as e:
-        raise HTTPException(
-            status_code=404,
-            detail=str(e)
-        )
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
-
-
-# ============================================================
-# 5. ASK QUESTION USING RAG
-# ============================================================
 
 def ask_document_question_controller(request):
-    """
-    Handles student questions about uploaded documents.
-    """
-
     try:
         return ask_document_question(
             question=request.question,
             document_id=request.document_id,
             top_k=request.top_k
         )
-
-    except ValueError as e:
-        raise HTTPException(
-            status_code=400,
-            detail=str(e)
-        )
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=str(error))

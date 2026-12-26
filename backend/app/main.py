@@ -6,6 +6,7 @@ from app.routes import health_routes
 from app.routes import usage_routes
 from app.routes import transformer_routes
 from app.routes import document_routes
+from app.routes import evaluation_routes
 
 from fastapi import FastAPI
 
@@ -19,6 +20,7 @@ app.include_router(token_routes.router)
 app.include_router(usage_routes.router)
 app.include_router(transformer_routes.router)
 app.include_router(document_routes.router)
+app.include_router(evaluation_routes.router)
 
 @app.get("/",tags=["Home"],summary="Welcome to AI Tutor",description="Displays the welcome message of the AI Tutor application.")
 def home():
